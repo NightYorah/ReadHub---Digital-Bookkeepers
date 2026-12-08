@@ -62,7 +62,7 @@
         </property>
        </widget>
       </item>
-      <item>
+      <item alignment="Qt::AlignmentFlag::AlignHCenter">
        <widget class="QGraphicsView" name="graphicsView">
         <property name="enabled">
          <bool>true</bool>
@@ -87,11 +87,17 @@
         </property>
        </widget>
       </item>
-      <item>
+      <item alignment="Qt::AlignmentFlag::AlignHCenter">
        <widget class="QLabel" name="File_Path">
+        <property name="minimumSize">
+         <size>
+          <width>400</width>
+          <height>50</height>
+         </size>
+        </property>
         <property name="maximumSize">
          <size>
-          <width>200</width>
+          <width>400</width>
           <height>50</height>
          </size>
         </property>
@@ -160,7 +166,7 @@
      </font>
     </property>
     <property name="title">
-     <string>Warning: Pressing &quot;Load PDF&quot; will change the file's location on your computer</string>
+     <string>Warning: Uses the file's location, if changed post load, it may be unavailable</string>
     </property>
    </widget>
    <addaction name="menuWarning_Pressing_Load_PDF_will_change_the_file_s_location_on_your_computer"/>

@@ -79,7 +79,6 @@ void LoginWindow::loginSuccess()
     newMainWindow = new MainWindow();
     newMainWindow->show();
     this->close();
-    // TODO: MAKE WHO SIGNS IN ACTUALLY AFFECT VIEW OF CONTENT ON MAIN PAGE
 }
 
 void LoginWindow::onNewUsernameEntered(const QString &text)
