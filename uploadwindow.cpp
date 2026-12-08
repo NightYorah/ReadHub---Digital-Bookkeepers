@@ -2,6 +2,7 @@
 #include "./ui_uploadwindow.h"
 #include "QMessageBox"
 #include "QFileDialog"
+#include <QCheckBox>
 #include <fpdfview.h>
 #include <fpdf_doc.h>
 #include "readwindow.h"
@@ -17,6 +18,11 @@ UploadWindow::UploadWindow(QWidget *parent)
 //Hides these buttons until they are needed
     ui->Load_FP->hide();
     ui->Back2Main->hide();
+
+    // Visibility option: public books can be seen by every account, private ones only by you
+    publicCheck = new QCheckBox(tr("Public (other users can see this book)"), this);
+    publicCheck->setChecked(true);
+    ui->verticalLayout_2->insertWidget(ui->verticalLayout_2->indexOf(ui->File_Path) + 1, publicCheck);
 
     FPDF_LIBRARY_CONFIG config{};
     config.version = 2;

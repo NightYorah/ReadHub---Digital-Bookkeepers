@@ -37,11 +37,9 @@ private:
     Ui::LoginWindow *ui;
     Credential loginCredential;
     Credential newAccountCredential;
-    std::vector<Credential> dummyCredentials;
     MainWindow *newMainWindow;
 
     void loadEmptyCredential();
-    void loadDummyCredentials();
     void loginFail();
     void loginSuccess();
     void signupFail();

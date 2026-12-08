@@ -23,6 +23,8 @@ struct BookItem
     double rating;
     QString path;
     QList<UserReview> reviews;
+    QString owner;        // account that uploaded it
+    bool isPublic = true; // private books are only shown to their owner
 };
 
 QT_BEGIN_NAMESPACE
@@ -53,6 +55,9 @@ private:
 
     void loadDummyData();
     void displayBooks(const std::vector<BookItem> &books);
+    bool isVisibleToCurrentUser(const BookItem &book) const;
+    bool canDelete(const BookItem &book) const;
+    void deleteBook(const QString &path);
 
 public:
     void setBooks(const QList<FileUpload> &books);

@@ -2,6 +2,7 @@
 #include "ui_loginwindow.h"
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+#include "accounts.h"
 
 LoginWindow::LoginWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -11,7 +12,6 @@ LoginWindow::LoginWindow(QWidget *parent)
 
     loadEmptyCredential();
     newAccountCredential = {"", ""}; //set the new account credential as empty
-    loadDummyCredentials();
 
     // signal connections
     /// onUsernameEntered called on finishing edit of usernameLineEdit text
@@ -39,14 +39,6 @@ void LoginWindow::loadEmptyCredential()
     newAccountCredential = {"", ""}; //set the new account credential as empty
 }
 
-void LoginWindow::loadDummyCredentials()
-{
-    dummyCredentials = {{"testuser123", "password"},
-                        {"veryREALadmin1", "123765890"},
-                        {"H4CK3RM4N","KeHkb#_Dnv2*09j9K2Q`:"},
-                        {"a", "1"}};
-}
-
 void LoginWindow::clearInfoLabels()
 {
     ui->loginFailLabel->clear();
@@ -66,12 +58,10 @@ void LoginWindow::onPasswordEntered(const QString &text)
 void LoginWindow::onLoginClicked()
 {
     // succeed if loginCredential matches existing credential
-    for (const auto &credential : dummyCredentials) {
-        if (loginCredential.username == credential.username
-            && loginCredential.password == credential.password)
-        {
-            loginSuccess();
-        }
+    if (Accounts::checkLogin(loginCredential.username, loginCredential.password)) {
+        Session::user() = loginCredential.username;
+        loginSuccess();
+        return;
     }
     loginFail();
     // TODO: MAKE WORK FOR NON-DUMMY VALUES
@@ -109,16 +99,7 @@ void LoginWindow::onSignupClicked()
     newAccountCredential.password = ui->signupPasswordLineEdit->text();
 
     // fail if username or password are blank
-    if (!newAccountCredential.username.isEmpty() && !newAccountCredential.password.isEmpty())
-    {
-        // fail if username matches exiswting credential
-        for (const auto &credential : dummyCredentials) {
-            if (newAccountCredential.username == credential.username)
-            {
-                signupFail();
-                return;
-            }
-        }
+    if (Accounts::createAccount(newAccountCredential.username, newAccountCredential.password)) {
         signupSuccess();
         return;
     }
@@ -136,7 +117,4 @@ void LoginWindow::signupSuccess()
 {
     clearInfoLabels();
     ui->signupFailLabel->setText("<font color='green'>New Account Created!</font>");
-    newAccountCredential = {newAccountCredential.username, newAccountCredential.password};
-    dummyCredentials.push_back(newAccountCredential);
-    // TODO: MAKE PERMANENT STORAGE FOR CREDENTIALS
 }

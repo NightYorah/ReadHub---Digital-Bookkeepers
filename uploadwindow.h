@@ -9,6 +9,7 @@
 
 #include "readwindow.h"
 
+class QCheckBox;
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -24,6 +25,7 @@ struct FileUpload
     QString book_publisher;
     QString publish_date;
     QString filePath;
+    bool isPublic = true; // visible to other users?
 };
 
 class UploadWindow : public QMainWindow
@@ -47,6 +49,9 @@ private:
 
 private:
     Ui::UploadWindow *ui;
+
+private:
+    QCheckBox *publicCheck = nullptr;
 
 private:
     QString fileName;

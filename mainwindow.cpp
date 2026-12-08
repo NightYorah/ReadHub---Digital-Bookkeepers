@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
 #include "StarRatingWidget.h"
+#include "accounts.h"
 #include "loginwindow.h"
 #include "readwindow.h"
 #include "uploadwindow.h"
@@ -79,6 +80,8 @@ void MainWindow::displayBooks(const std::vector<BookItem> &books)
     ui->bookListWidget->clear();
 
     for (const auto &book : books) {
+        if (!isVisibleToCurrentUser(book))
+            continue;
         QListWidgetItem *item = new QListWidgetItem(ui->bookListWidget);
 
         QWidget *rowContainer = new QWidget();
@@ -94,6 +97,11 @@ void MainWindow::displayBooks(const std::vector<BookItem> &books)
                                   .arg(book.title, book.author, book.date)
                                   .arg(QString::number(book.rating, 'f', 1));
 
+        if (!book.owner.isEmpty()) {
+            displayText += QString("  |  Owner: %1%2")
+            .arg(book.owner, book.isPublic ? QString() : QString(" (private)"));
+        }
+
         QPushButton *btn = new QPushButton(displayText);
         btn->setStyleSheet("QPushButton { text-align: left; padding: 6px 10px; }");
         topBar->addWidget(btn, 1);
@@ -105,6 +113,20 @@ void MainWindow::displayBooks(const std::vector<BookItem> &books)
             "#f39c12; border-radius: 3px; color: #d35400; font-weight: bold; }");
         reviewToggleBtn->setObjectName("reviewToggleBtn");
         topBar->addWidget(reviewToggleBtn);
+
+        // US-10: owners can remove their books from the library
+        if (canDelete(book)) {
+            QPushButton *deleteBtn = new QPushButton("Delete");
+            deleteBtn->setObjectName("deleteBtn");
+            deleteBtn->setStyleSheet(
+                "QPushButton { padding: 6px 10px; background-color: #fdecea; border: 1px solid "
+                "#c0392b; border-radius: 3px; color: #c0392b; font-weight: bold; }");
+            topBar->addWidget(deleteBtn);
+            const QString deletePath = book.path;
+            connect(deleteBtn, &QPushButton::clicked, this, [this, deletePath] {
+                deleteBook(deletePath);
+            });
+        }
         rowLayout->addLayout(topBar);
 
         // Added functionality of reading a book from main window library
@@ -201,7 +223,10 @@ void MainWindow::displayBooks(const std::vector<BookItem> &books)
 
             for (auto &b : m_allBooks) {
                 if (b.title == bookTitle) {
-                    b.reviews.append({"User", chosenStars, reviewText, today});
+                    b.reviews.append({Session::user().isEmpty() ? QString("User") : Session::user(),
+                                      chosenStars,
+                                      reviewText,
+                                      today});
                     double sum = 0;
                     for (const auto &r : b.reviews)
                         sum += r.rating;
@@ -270,10 +295,48 @@ void MainWindow::setBooks(const QList<FileUpload> &books)
         b.author = item.book_author;
         b.rating = 0.0;
         b.path = item.filePath;
+        b.owner = Session::user();
+        b.isPublic = item.isPublic;
         m_allBooks.push_back(b);
     }
     saveLibrary();
     loadAllReviews();
+    displayBooks(m_allBooks);
+}
+
+// Sample books and books saved before accounts existed (no owner) are visible to everyone.
+bool MainWindow::isVisibleToCurrentUser(const BookItem &book) const
+{
+    return book.owner.isEmpty() || book.isPublic || book.owner == Session::user();
+}
+
+// Only uploaded books can be deleted: by their owner (or by anyone for old books without an owner).
+bool MainWindow::canDelete(const BookItem &book) const
+{
+    return !book.path.isEmpty() && (book.owner.isEmpty() || book.owner == Session::user());
+}
+
+// Removes the book (and its reviews) from the library. The PDF file itself stays on disk.
+void MainWindow::deleteBook(const QString &path)
+{
+    auto it = std::find_if(m_allBooks.begin(), m_allBooks.end(), [&](const BookItem &b) {
+        return b.path == path && canDelete(b);
+    });
+    if (it == m_allBooks.end())
+        return;
+
+    const auto answer = QMessageBox::question(
+        this,
+        "Delete book",
+        QString("Remove \"%1\" and its reviews from your library?\n\n"
+                "The PDF file on your computer will not be deleted.")
+            .arg(it->title));
+    if (answer != QMessageBox::Yes)
+        return;
+
+    m_allBooks.erase(it);
+    saveLibrary();
+    saveAllReviews();
     displayBooks(m_allBooks);
 }
 
@@ -297,6 +360,8 @@ void MainWindow::saveLibrary() const
         o["date"] = b.date;
         o["rating"] = b.rating;
         o["path"] = b.path;
+        o["owner"] = b.owner;
+        o["public"] = b.isPublic;
         arr.append(o);
     }
     QFile f(libraryFilePath());
@@ -323,6 +388,8 @@ void MainWindow::loadLibrary()
         b.date = o["date"].toString();
         b.rating = o["rating"].toDouble();
         b.path = o["path"].toString();
+        b.owner = o["owner"].toString();
+        b.isPublic = o.contains("public") ? o["public"].toBool() : true;
 
         if (!QFileInfo::exists(b.path)) {
             continue;
