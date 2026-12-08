@@ -91,6 +91,7 @@ UploadWindow::UploadWindow(QWidget *parent)
     {
 
         if (fileName.isEmpty()) return;
+        journey.isPublic = publicCheck->isChecked();
         book_metadata.append(journey);
         QMessageBox::information(this, tr("Upload"), tr("PDF Uploaded"));
         ui->Back2Main->show();
