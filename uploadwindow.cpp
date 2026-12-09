@@ -17,7 +17,6 @@ UploadWindow::UploadWindow(QWidget *parent)
 
 //Hides these buttons until they are needed
     ui->Load_FP->hide();
-    ui->Back2Main->hide();
 
     // Visibility option: public books can be seen by every account, private ones only by you
     publicCheck = new QCheckBox(tr("Public (other users can see this book)"), this);
@@ -38,7 +37,6 @@ UploadWindow::UploadWindow(QWidget *parent)
     {
         ui->File_Path->clear();
         ui->Load_FP->hide();
-        ui->Back2Main->show();
         return;
     }
 
